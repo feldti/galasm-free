@@ -1,0 +1,15 @@
+GAL20V8
+MUX4
+
+Sel0  Sel1  D0    D1    D2    D3    E0    E1    E2    E3    NC    GND
+/OE   NC    Y     NC    NC    NC    NC    NC    NC    Any   NC    VCC
+
+Y   = /Sel1 * /Sel0 * D0 + /Sel1 * Sel0 * D1
+    +  Sel1 * /Sel0 * D2 +  Sel1 * Sel0 * D3
+Y.E = /OE
+
+; '#' and '&' work as well as '+' and '*', '!' as well as '/'
+Any = !(!E0 & !E1 & !E2 & !E3)
+
+DESCRIPTION
+4:1 multiplexer with tristate output for the GAL20V8.

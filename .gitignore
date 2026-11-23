@@ -1,0 +1,7 @@
+galasm
+src/*.o
+tests/out/
+*.jed
+*.fus
+*.pin
+*.chp
