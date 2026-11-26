@@ -1,0 +1,33 @@
+GAL20V8
+MUX4
+
+; ===========================================================================
+; Example 6: GAL20V8
+;
+; The GAL20V8 is the 24-pin version of the GAL16V8: 8 outputs (pins 15-22)
+; and up to 14 dedicated inputs. GND is pin 12, VCC pin 24. It has the
+; same simple, complex and registered modes; in registered mode pin 1 is
+; the clock and pin 13 the /OE pin.
+;
+; This design does not use .R, so pin 13 is an ordinary input here.
+;
+; SPDX-License-Identifier: CC0-1.0
+; ===========================================================================
+
+; pin:  1     2     3   4   5   6   7   8   9   10  11  12
+        Sel0  Sel1  D0  D1  D2  D3  E0  E1  E2  E3  NC  GND
+; pin:  13    14    15  16  17  18  19  20  21  22   23  24
+        /OE   NC    Y   NC  NC  NC  NC  NC  NC  Any  NC  VCC
+
+; 4:1 multiplexer with a tristate output. OE is the logical signal of the
+; active-low pin 13, so the output is enabled while pin 13 is LOW.
+Y   = /Sel1 * /Sel0 * D0 + /Sel1 * Sel0 * D1
+    +  Sel1 * /Sel0 * D2 +  Sel1 * Sel0 * D3
+Y.E = OE
+
+; Any of four inputs, written as a NAND of inverted inputs with the
+; alternative operators. galasm expands it to E0 # E1 # E2 # E3.
+Any = !(!E0 & !E1 & !E2 & !E3)
+
+DESCRIPTION
+Because of Y.E, galasm uses the complex mode of the GAL20V8.

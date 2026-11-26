@@ -1,0 +1,56 @@
+GAL16V8
+EXPR
+
+; ===========================================================================
+; Example 3: parentheses, simplification and automatic polarity
+;
+; GALasm only accepts plain sums of products. galasm additionally accepts
+; any nesting of parentheses and NOT, and turns the expression into a sum
+; of products itself. This example shows what it does with them.
+;
+; SPDX-License-Identifier: CC0-1.0
+; ===========================================================================
+
+; pin:  1   2   3   4   5   6   7   8   9   10
+        A   B   C   D   E   F   G   H   I   GND
+; pin:  11  12      13       14     15      16       17      18  19  20
+        J   Nested  Product  Simpl  Hazard  Nand10   Parity  NC  NC  VCC
+
+; NOT can be applied to a whole parenthesised expression. galasm applies
+; De Morgan's rules: /(A * (B + /C)) = /A + /B * C   (2 product terms)
+Nested  = /(A * (B + /C))
+
+; Products of sums are multiplied out: A*C + A*D + B*C + B*D (4 terms)
+Product = (A + B) * (C + D)
+
+; After expanding, galasm removes contradictions (X * /X), duplicate
+; terms and terms that are covered by a shorter term, and it merges pairs
+; like A*B + A*/B into A. This equation becomes the single term "A".
+Simpl   = A * B + A * /B + A * B * C
+
+; A term you write yourself is never removed just because it is logically
+; redundant. Here B*C is the consensus of A*B and /A*C: it is not needed
+; for the function, but it keeps the output from glitching when A changes
+; while B and C are high. galasm keeps it, so hazard covers stay intact.
+Hazard  = A * B + /A * C + B * C
+
+; A 10-input NAND expands to 10 product terms (/A + /B + ... + /J), but an
+; output of the GAL16V8 only has 8. galasm then tries the complement:
+; A*B*...*J is a single term, and the output inverter of the macrocell
+; turns it back into the NAND. You do not have to do anything for that.
+; (This automatic inversion is only done for combinatorial outputs.)
+Nand10  = /(A * B * C * D * E * F * G * H * I * J)
+
+; Odd parity of three inputs, written as a plain sum of products.
+Parity  = A * /B * /C
+        + /A * B * /C
+        + /A * /B * C
+        + A * B * C
+
+DESCRIPTION
+If an expression needs more product terms than the output has, even after
+trying the complement, galasm stops with an error such as
+
+  design.pld:12: error: Y needs 16 product terms, only 8 available on pin 12
+
+(an odd parity of 5 inputs, for example, needs 16 terms either way).

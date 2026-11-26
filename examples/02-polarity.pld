@@ -1,0 +1,62 @@
+GAL16V8
+DECODER
+
+; ===========================================================================
+; Example 2: active-low signals and output polarity
+;
+; An address decoder for a small Z80 system. Most bus signals of a Z80 are
+; active low (/MREQ, /RD, ...), and memory chips usually have active-low
+; chip selects. galasm lets you declare this once in the pin list and then
+; write all equations in positive logic.
+;
+; SPDX-License-Identifier: CC0-1.0
+; ===========================================================================
+
+; A '/' in front of a name in the pin list makes the pin active low.
+;
+; pin:  1     2     3     4     5      6      7     8     9       10
+        A15   A14   A7    A6    /MREQ  /IORQ  /RD   /WR   /RESET  GND
+; pin:  11    12      13      14      15      16     17      18     19  20
+        NC    /ROMCS  /RAMCS  /PIOCS  /MEMRD  Ready  ResetP  /BUSY  NC  VCC
+
+; --- active-low inputs ------------------------------------------------------
+; In an equation, a name always means the *logical* signal. Pin 5 is
+; declared /MREQ, so "MREQ" is true while pin 5 is LOW, and "/MREQ" is true
+; while pin 5 is HIGH.
+;
+; --- active-low outputs -----------------------------------------------------
+; Pin 12 is declared /ROMCS, so the equation for ROMCS describes when the
+; chip select is active, and galasm drives pin 12 LOW in that case.
+
+ROMCS = MREQ * /A15 * /A14            ; 0000-3FFF: pin 12 goes LOW
+RAMCS = MREQ * A15 + MREQ * A14       ; 4000-FFFF: pin 13 goes LOW
+PIOCS = IORQ * /A7 * /A6              ; I/O ports 00-3F: pin 14 goes LOW
+MEMRD = MREQ * RD                     ; pin 15 goes LOW on a memory read
+
+; --- inverting signals --------------------------------------------------------
+; Pin 17 is active high, but /RESET (pin 9) is active low. Because "RESET"
+; is the logical signal, this equation simply makes ResetP the positive
+; version of the reset: pin 17 is HIGH while pin 9 is LOW.
+
+ResetP = RESET
+
+; --- a '/' on the left-hand side --------------------------------------------
+; A '/' in front of the output name inverts the equation once more. The
+; pin level is the right-hand side, inverted once for every '/' in the pin
+; list and once for every '/' on the left-hand side:
+;
+;   pin list   equation    pin is HIGH when
+;   --------   --------    ----------------
+;   X          X  = e      e is true
+;   X          /X = e      e is false
+;   /X         X  = e      e is false
+;   /X         /X = e      e is true    (the two '/' cancel out)
+
+/Ready = MREQ * A15 * A14             ; pin 16 LOW (wait) for C000-FFFF
+/BUSY  = IORQ * WR                    ; pin 18 HIGH on an I/O write
+
+DESCRIPTION
+Shows active-low pins and the polarity rules. Writing all equations in
+positive logic (ROMCS = ...) and putting the '/' only into the pin list is
+the clearest style; the '/' on the left-hand side is accepted mainly for
+compatibility with existing GALasm sources.

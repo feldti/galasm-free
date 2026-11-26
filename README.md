@@ -151,16 +151,24 @@ There are also small differences in behaviour:
 * The `.chp`, `.fus` and `.pin` files are similar in content, but their
   layout is not identical.
 
+## Examples
+
+[`examples/`](examples/) contains a short tutorial: eight commented
+designs, one per feature, for all four devices. The examples are public
+domain (CC0), so you can use them as a starting point for your own designs.
+
 ## Tests
 
 * `make test` assembles thousands of random designs on all four devices
   and all 16V8/20V8 modes. It simulates the resulting JEDEC files with a
   separate Python model of the devices and compares the outputs, output
   enables and control terms with a direct evaluation of the equations. It
-  also checks error cases and both JEDEC checksums.
+  also checks error cases and both JEDEC checksums, and it simulates the
+  examples to check that they do what their comments say.
 * `tests/compare_external.sh` runs the reference comparison described
   above (needs network access).
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The files in `examples/` are CC0 1.0
+(public domain).

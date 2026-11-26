@@ -1,0 +1,62 @@
+GAL16V8        ; line 1: the device type (GAL16V8, GAL20V8, GAL22V10, GAL20RA10)
+GATES          ; line 2: the signature, up to 8 characters, stored in the chip
+
+; ===========================================================================
+; Example 1: the basic syntax
+;
+; A GAL16V8 used as a handful of logic gates. This file shows the overall
+; structure of a source file:
+;
+;   1. the device type (line 1)
+;   2. the signature (line 2)
+;   3. the pin list: one name per pin, pins 1 ... 20 in order
+;   4. the equations
+;   5. DESCRIPTION, followed by free text that galasm ignores
+;
+; Everything after ';' up to the end of the line is a comment.
+; Upper and lower case matter in signal names: "A" and "a" are different.
+;
+; Assemble with:   galasm 01-gates.pld
+;
+; SPDX-License-Identifier: CC0-1.0
+; ===========================================================================
+
+; The pin list. Names can be spread over as many lines as you like, the
+; layout below is only for readability. Pin 10 must be GND and pin 20 must
+; be VCC (on the 24-pin devices: pin 12 and pin 24). Unused pins are NC.
+;
+; pin:  1     2     3     4     5     6     7     8     9     10
+        A     B     C     NC    NC    NC    NC    NC    NC    GND
+; pin:  11    12    13    14    15    16    17    18    19    20
+        NC    And2  Or3   Nand2 Xor2  NotA  Maj3  One   Zero  VCC
+
+; Every output gets one equation "name = expression". The expression is
+; a sum of products: AND binds stronger than OR.
+;
+;   *  or  &    AND
+;   +  or  #    OR
+;   /  or  !    NOT (in front of a single signal)
+
+And2  = A * B
+Or3   = A + B + C
+Nand2 = /A + /B                 ; De Morgan: /(A*B) = /A + /B
+
+; An equation can continue on the next line: it goes on as long as a line
+; ends with an operator or the next line starts with one.
+Xor2  = A * /B
+      + /A * B
+
+; The alternative operator spellings &, # and ! mean exactly the same.
+NotA  = !A
+Maj3  = A & B # A & C # B & C   ; majority: at least two of A, B, C
+
+; VCC and GND are the constants "true" and "false".
+One   = VCC
+Zero  = GND
+
+DESCRIPTION
+Everything after the keyword DESCRIPTION is ignored by galasm, so you can
+document the design here.
+
+No output uses an output enable and no output is fed back into the array,
+so galasm uses the "simple" mode of the GAL16V8 for this design.

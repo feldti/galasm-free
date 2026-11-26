@@ -1,0 +1,63 @@
+GAL16V8
+XCVR
+
+; ===========================================================================
+; Example 4: tristate outputs, bidirectional pins and open-drain outputs
+;
+; A 2-bit bidirectional bus transceiver plus some helper signals.
+;
+; SPDX-License-Identifier: CC0-1.0
+; ===========================================================================
+
+; pin:  1    2    3    4     5     6   7   8   9   10
+        Dir  En   Req  Mask  Test  NC  NC  NC  NC  GND
+; pin:  11   12   13   14    15    16     17   18   19   20
+        NC   IRQ  A0   A1    Echo  Sense  B0   B1   Drv  VCC
+
+; --- output enable ----------------------------------------------------------
+; "name.E = term" gives an output its own output enable. The enable is a
+; single product term (no '+'). While it is false the pin floats (high
+; impedance) and can be driven from outside.
+;
+; A pin can then be used as input and output at the same time: below, A0
+; is driven from B0 when Dir is high, and B0 is driven from A0 when Dir
+; is low. Each equation reads the other pin.
+
+A0   = B0
+A0.E = Dir * En         ; B -> A
+B0   = A0
+B0.E = /Dir * En        ; A -> B
+
+A1   = B1
+A1.E = Dir * En
+B1   = A1
+B1.E = /Dir * En
+
+; --- the .T suffix ------------------------------------------------------------
+; ".T" marks a tristate output explicitly. "Drv.T = ..." and "Drv = ..."
+; mean the same once there is a Drv.E equation; without a .E equation a
+; .T output is always enabled.
+
+Drv.T = Dir
+Drv.E = /Test           ; Test = 1 floats pin 19, e.g. for a bed-of-nails test
+
+; --- open-drain output -------------------------------------------------------
+; An output whose value is GND and whose enable is the condition behaves
+; like an open-collector output: it pulls the line low or lets it float.
+; Several such outputs can share one interrupt line with a pull-up resistor.
+
+IRQ.T = GND
+IRQ.E = Req * /Mask     ; pull pin 12 low while an unmasked request is pending
+
+; --- I/O pins used as inputs ----------------------------------------------
+; Sense (pin 16) has no equation, so its output stays disabled and it is a
+; plain input. Echo is an ordinary combinatorial output; it is always
+; enabled because it has no .E equation.
+
+Echo = Sense * En
+
+DESCRIPTION
+Output enables need the "complex" mode of the GAL16V8, which galasm selects
+automatically. In this mode each output has 7 product terms (the 8th one
+is the output enable), and pins 12 and 19 can not be read back into the
+array - so they are used for IRQ and Drv, which nothing reads.

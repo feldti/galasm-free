@@ -1,0 +1,53 @@
+GAL16V8
+SEQ
+
+; ===========================================================================
+; Example 5: registered outputs (flip-flops)
+;
+; A 3-bit shift register and a 2-bit up/down counter with synchronous
+; clear on one GAL16V8.
+;
+; SPDX-License-Identifier: CC0-1.0
+; ===========================================================================
+
+; As soon as there is one ".R" output, the GAL16V8 works in "registered"
+; mode: pin 1 becomes the common clock of all flip-flops and pin 11 the
+; common output enable (/OE, active low) of the registered outputs. Neither
+; pin can be used in equations then.
+;
+; pin:  1      2    3   4    5   6    7   8   9   10
+        Clock  Din  En  Clr  Up  Sel  NC  NC  NC  GND
+; pin:  11     12    13  14  15  16  17  18    19  20
+        /OE    Full  S0  S1  S2  Q0  Q1  Zero  NC  VCC
+
+; --- registered outputs ------------------------------------------------------
+; "name.R = expression" is the D input of the flip-flop: on the rising edge
+; of the clock the output takes the value of the expression. On the right
+; side, a registered output's name is its current state.
+
+S0.R = Din              ; shift register: Din -> S0 -> S1 -> S2
+S1.R = S0
+S2.R = S1
+
+; Counter with enable, direction and synchronous clear (Clr wins).
+Q0.R = /Clr * /En * Q0
+     + /Clr *  En * /Q0
+
+Q1.R = /Clr * /En * Q1
+     + /Clr *  En *  Up * (Q1 * /Q0 + /Q1 * Q0)
+     + /Clr *  En * /Up * (Q1 * Q0 + /Q1 * /Q0)
+
+; --- combinatorial outputs in registered mode ---------------------------------
+; Outputs without .R stay combinatorial and can have their own .E term.
+; (Registered outputs can not: they are always enabled by pin 11.)
+
+Full   = S0 * S1 * S2
+Full.E = Sel
+
+Zero   = /Q1 * /Q0      ; no .E: always enabled
+
+DESCRIPTION
+The flip-flops of the GAL16V8 have no reset input. At power-up the chip
+resets all registers (according to the data sheet the registered output
+pins are then HIGH, whatever their polarity). For a defined reset during
+operation, use a synchronous clear like Clr above.

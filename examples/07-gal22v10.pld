@@ -1,0 +1,68 @@
+GAL22V10
+V10DEMO
+
+; ===========================================================================
+; Example 7: GAL22V10
+;
+; The GAL22V10 has 10 output macrocells (pins 14-23). Each one can be
+; combinatorial or registered and has its own output enable term. The
+; number of product terms differs from pin to pin:
+;
+;   pin    14  15  16  17  18  19  20  21  22  23
+;   terms   8  10  12  14  16  16  14  12  10   8
+;
+; Pin 1 is the clock of all registers and can also be used as an input.
+; Pin 13 is an input only.
+;
+; SPDX-License-Identifier: CC0-1.0
+; ===========================================================================
+
+; pin:  1      2    3    4    5      6    7    8      9       10  11  12
+        Clock  A15  A14  A13  /MREQ  /RD  /WR  Reset  Preset  D0  D1  GND
+; pin:  13     14    15  16  17  18  19      20     21      22      23     24
+        NC     Busy  Q2  Q1  Q0  NC  Parity  /IOCS  /RAMCS  /ROMCS  /Flag  VCC
+
+; --- combinatorial outputs, active low ------------------------------------
+ROMCS = MREQ * /A15 * /A14
+RAMCS = MREQ * A15 + MREQ * A14
+IOCS  = /MREQ * RD * A13 + /MREQ * WR * A13
+
+; --- registers with global reset and preset -----------------------------------
+; A 3-bit Gray code counter: 000 001 011 010 110 111 101 100 000 ...
+Q0.R = /Q2 * /Q1 + Q2 * Q1
+Q1.R = /Q2 * Q0 + Q1 * /Q0
+Q2.R = Q1 * /Q0 + Q2 * Q0
+
+; AR and SP are two special equations of the GAL22V10 with one product
+; term each. They act on all registers of the chip:
+;   AR  asynchronous reset: the registers go to 0 immediately.
+;   SP  synchronous preset: the registers go to 1 on the next clock.
+; "0" and "1" refer to the flip-flop; an active-low registered output
+; such as /Flag below is HIGH after a reset.
+AR = Reset
+SP = Preset * /Reset
+
+; Registers can be active low as well. Flag is the logical value, pin 23
+; shows its inverse.
+Flag.R = D0 * D1
+
+; --- tristate output ----------------------------------------------------------
+Busy   = Q0 + Q1 + Q2
+Busy.E = /Reset
+
+; --- wide output ------------------------------------------------------------
+; Odd parity of 5 signals needs 16 product terms, so it only fits on pin 18
+; or pin 19. On any other pin galasm reports how many terms are missing.
+Parity = /A15*/A14*/A13*/D0* D1 + /A15*/A14*/A13* D0*/D1
+       + /A15*/A14* A13*/D0*/D1 + /A15*/A14* A13* D0* D1
+       + /A15* A14*/A13*/D0*/D1 + /A15* A14*/A13* D0* D1
+       + /A15* A14* A13*/D0* D1 + /A15* A14* A13* D0*/D1
+       +  A15*/A14*/A13*/D0*/D1 +  A15*/A14*/A13* D0* D1
+       +  A15*/A14* A13*/D0* D1 +  A15*/A14* A13* D0*/D1
+       +  A15* A14*/A13*/D0* D1 +  A15* A14*/A13* D0*/D1
+       +  A15* A14* A13*/D0*/D1 +  A15* A14* A13* D0* D1
+
+DESCRIPTION
+The .E term of an output is optional; without it the output is always
+enabled. The GAL22V10 does not have the per-output .CLK, .ARST and .APRST
+equations of the GAL20RA10 - use AR and SP instead.

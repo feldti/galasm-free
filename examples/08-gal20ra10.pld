@@ -1,0 +1,56 @@
+GAL20RA10
+RA10DEMO
+
+; ===========================================================================
+; Example 8: GAL20RA10 - asynchronous registers
+;
+; In the GAL20RA10 each of the 10 outputs (pins 14-23) has its own clock,
+; reset, preset and output enable, each given by one product term. That
+; makes it useful for asynchronous logic, e.g. registers that are clocked
+; by different strobes. Each output has 4 product terms for its value.
+;
+; Pin 1 is /PL (register preload, for testing) and pin 13 is the /OE pin.
+; Neither can be used in equations. GND is pin 12, VCC pin 24.
+;
+; SPDX-License-Identifier: CC0-1.0
+;
+; Note: galasm's GAL20RA10 support was written from the data sheet and has
+; not been compared with JEDEC files from other tools yet.
+; ===========================================================================
+
+; pin:  1    2     3     4   5   6   7   8    9    10   11  12
+        /PL  ClkA  ClkB  D0  D1  D2  D3  Rst  Set  Sel  En  GND
+; pin:  13   14    15  16  17  18  19  20  21  22  23  24
+        /OE  Y     NC  NC  NC  NC  NC  Q3  Q2  Q1  Q0  VCC
+
+; --- per-output clock, reset and preset ---------------------------------
+;   name.CLK    clock (the register takes its value on the rising edge)
+;   name.ARST   asynchronous reset
+;   name.APRST  asynchronous preset
+; A registered output needs a .CLK equation; .ARST and .APRST are optional.
+
+Q0.R    = D0
+Q0.CLK  = ClkA
+Q0.ARST = Rst
+
+Q1.R    = D1
+Q1.CLK  = ClkA
+Q1.ARST = Rst
+
+; A gated clock: Q2 only loads while En is high.
+Q2.R     = D2
+Q2.CLK   = ClkB * En
+Q2.APRST = Set
+
+; A toggle flip-flop with its own output enable.
+Q3.R    = Q3 * /D3 + /Q3 * D3
+Q3.CLK  = ClkB
+Q3.E    = Sel
+
+; --- combinatorial output ---------------------------------------------------
+; Outputs without .R are combinatorial (galasm bypasses the flip-flop).
+Y   = D0 * D1 + D2 * D3
+Y.E = /Sel
+
+DESCRIPTION
+Each output has exactly 4 product terms, so keep the equations short.
