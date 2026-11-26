@@ -1,9 +1,9 @@
-# galasm – a free GAL assembler
+# galasm-free – a free GAL assembler
 
-`galasm` turns logic equations into JEDEC fuse maps for the classic
-Lattice GAL devices and their Atmel/Microchip compatibles. You can
-program the resulting `.jed` file with any standard programmer, for
-example minipro/TL866 or XGecu.
+`galasm-free` provides the command `galasm`, which turns logic
+equations into JEDEC fuse maps for the classic Lattice GAL devices and
+their Atmel/Microchip compatibles. You can program the resulting `.jed`
+file with any standard programmer, for example minipro/TL866 or XGecu.
 
 | Device    | Compatible parts          | Status |
 |-----------|---------------------------|--------|
@@ -21,6 +21,8 @@ change and redistribute it freely, also commercially.
 ## Building
 
 ```sh
+git clone https://github.com/feldti/galasm-free.git
+cd galasm-free
 make            # needs only a C99 compiler
 make test       # randomised equivalence tests (needs python3)
 make install    # PREFIX=/usr/local by default
